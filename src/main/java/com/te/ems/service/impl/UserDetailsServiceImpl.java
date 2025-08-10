@@ -1,0 +1,41 @@
+package com.te.ems.service.impl;
+
+import com.te.ems.entity.AppUser;
+import com.te.ems.entity.Roles;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import com.te.ems.repository.AppUserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@RequiredArgsConstructor
+@Service
+public class UserDetailsServiceImpl implements UserDetailsService {
+
+	private final AppUserRepository appUserRepository;
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+		Optional<AppUser> optionalAU = appUserRepository.findByUsername(username);
+		if (optionalAU.isPresent()) {
+			AppUser appUser = optionalAU.get();
+			Function<Roles, SimpleGrantedAuthority> function = r -> {
+				return new SimpleGrantedAuthority(r.getRoleName());
+			};
+			Set<SimpleGrantedAuthority> authorities = appUser.getRoles().stream().map(function)
+					.collect(Collectors.toSet());
+
+			return new User(username, appUser.getPassword(), authorities);
+		}
+		throw new UsernameNotFoundException("User with username '" + username + "' does not exist!");
+	}
+}
